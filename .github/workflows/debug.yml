@@ -9,7 +9,7 @@ permissions:
 jobs:
   rust:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 150
     steps:
       - name: Checkout build recipe
         uses: actions/checkout@v4
@@ -28,18 +28,29 @@ jobs:
       - name: Apply configuration
         run: bash scripts/apply-config.sh
 
-      - name: Build rust host only
+      - name: Build toolchain first
         run: |
           cd immortalwrt
           set -o pipefail
-          make package/feeds/packages/rust/host/compile V=s -j1 2>&1 | tee rust-host.log
+          make -j"$(( $(nproc) + 1 ))" toolchain/compile 2>&1 | tee toolchain.log
 
-      - name: Upload rust logs
+      - name: Build rust host with toolchain on PATH
+        run: |
+          cd immortalwrt
+          TC_DIR=$(ls -d staging_dir/toolchain-* | head -1)
+          echo "toolchain dir: $TC_DIR"
+          export PATH="$PWD/$TC_DIR/bin:$PATH"
+          command -v x86_64-openwrt-linux-musl-gcc || true
+          set -o pipefail
+          timeout 900 make package/feeds/packages/rust/host/compile V=s -j1 2>&1 | tee rust-host2.log
+
+      - name: Upload logs
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: rust-debug-${{ github.run_number }}
+          name: rust-debug2-${{ github.run_number }}
           path: |
-            immortalwrt/rust-host.log
+            immortalwrt/toolchain.log
+            immortalwrt/rust-host2.log
             immortalwrt/logs/
           retention-days: 5

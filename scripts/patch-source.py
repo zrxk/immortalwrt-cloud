@@ -78,13 +78,21 @@ def set_msgstr(rel: str, msgid: str, msgstr: str, required: bool = True) -> None
 def main() -> None:
     print("==> 定制源码与 feeds")
 
-    # 1. 默认 LAN IP
-    patch_text(
-        "package/base-files/files/bin/config_generate",
-        'lan) ipad=${ipaddr:-"192.168.1.1"} ;;',
-        'lan) ipad=${ipaddr:-"192.168.1.2"} ;;',
-        "LAN 192.168.1.1 -> 192.168.1.2",
-    )
+    # 1. 默认 LAN IP（幂等：已改过则跳过）
+    cfg_rel = "package/base-files/files/bin/config_generate"
+    cfg_path = ROOT / cfg_rel
+    if not cfg_path.is_file():
+        fail(f"{cfg_rel} 不存在")
+    cfg = read(cfg_path)
+    old_lan = 'lan) ipad=${ipaddr:-"192.168.1.1"} ;;'
+    new_lan = 'lan) ipad=${ipaddr:-"192.168.1.2"} ;;'
+    if new_lan in cfg:
+        print(f"  skip     {cfg_rel}  [LAN 已是 192.168.1.2]")
+    elif old_lan in cfg:
+        write(cfg_path, cfg.replace(old_lan, new_lan, 1))
+        print(f"  patched  {cfg_rel}  [LAN 192.168.1.1 -> 192.168.1.2]")
+    else:
+        fail(f"{cfg_rel} 中找不到默认 LAN IP 定义")
 
     # 2. 集合包默认主题：bootstrap -> argon（否则会被依赖拉回 bootstrap）
     for collection in ("luci-light", "luci-nginx"):
@@ -142,13 +150,19 @@ def main() -> None:
         "Daed",
         required=False,
     )
-    patch_text(
-        "feeds/smpackage/luci-app-daede/root/usr/share/luci/menu.d/luci-app-daede.json",
-        '"title": "daede"',
-        '"title": "Daed"',
-        "daede 菜单标题",
-        required=False,
-    )
+    deade_menu = "feeds/smpackage/luci-app-daede/root/usr/share/luci/menu.d/luci-app-daede.json"
+    deade_path = ROOT / deade_menu
+    if deade_path.is_file():
+        content = read(deade_path)
+        if '"title": "Daed"' in content:
+            print(f"  skip     {deade_menu}  [菜单标题已是 Daed]")
+        elif '"title": "daede"' in content:
+            write(deade_path, content.replace('"title": "daede"', '"title": "Daed"', 1))
+            print(f"  patched  {deade_menu}  [daede 菜单标题]")
+        else:
+            warn(f"{deade_menu} 中找不到 daede 标题，跳过")
+    else:
+        warn(f"{deade_menu} 不存在，跳过")
 
     if WARNINGS:
         print(f"\n完成，但有 {len(WARNINGS)} 条警告（不影响构建）。")

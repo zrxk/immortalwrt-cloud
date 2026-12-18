@@ -41,16 +41,11 @@ clone_pkg() {
 
 # adguardhome 指定使用 sirpdboy 源（仓库内为 luci-app-adguardhome/ 子目录）
 clone_pkg https://github.com/sirpdboy/luci-app-adguardhome.git luci-app-adguardhome
-# dae / honk / luci-app-daeuniverse 由同一个仓库提供
-clone_pkg https://github.com/QiuSimons/luci-app-daeuniverse.git daeuniverse
+# honk / luci-app-honk / dae / daed / luci-app-daede 全部由 small-package 提供，
+# 不再额外克隆第三方 dae 仓库，避免与 smpackage 的同名包冲突。
 clone_pkg https://github.com/nikkinikki-org/OpenWrt-nikki.git nikki
 clone_pkg https://github.com/gdy666/luci-app-lucky.git luci-app-lucky
 clone_pkg https://github.com/wkccd/quickfile.git quickfile
-clone_pkg https://github.com/kenzok8/openwrt-daede.git openwrt-daede
-
-# daeuniverse 仓库与 openwrt-daede 都提供 dae 包，保留 openwrt-daede 的完整版本
-# （带 /etc/init.d/dae 与 /etc/config/dae，luci-app-daede 依赖它），去掉重复定义。
-rm -rf package/daeuniverse/dae
 
 # ---------------------------------------------------------------- 4. feeds 安装
 log "4/7 更新并安装 feeds（首次约 5~10 分钟）"
@@ -62,6 +57,14 @@ if ! ./scripts/feeds install -a; then
 	log "feeds install 首次返回非 0，重试一次"
 	./scripts/feeds install -a
 fi
+
+# feeds 重跑时会跳过已索引的包，这里确保 small-package 的 honk/dae 家族确实已链接
+for pkg in honk dae daed luci-app-daede luci-app-honk; do
+	if [ ! -e "package/feeds/smpackage/${pkg}" ]; then
+		log "补装 small-package 包：${pkg}"
+		./scripts/feeds install -f "${pkg}" || die "无法安装 ${pkg}"
+	fi
+done
 
 # ---------------------------------------------------------------- 5. 冲突处理
 log "5/7 处理本地插件与 feeds 的重复包"

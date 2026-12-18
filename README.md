@@ -21,6 +21,7 @@
 | 默认主题 Argon | `luci-light` / `luci-nginx` 集合依赖改为 `luci-theme-argon`；`files/etc/uci-defaults/99-set-argon-theme` 首次启动强制 |
 | 你的 config | `configs/base.config`（全量 332 KB，可直接改） |
 | `luci-app-adguardhome` 指定 `sirpdboy` 源 | `scripts/prepare.sh` 克隆该仓库并删除官方 luci feed 中的同名包 |
+| honk / dae / daed / luci-app-daede / luci-app-honk | 全部使用 small-package 源（不额外克隆第三方 dae 仓库） |
 | `luci-app-passwall` 8 个连通性 logo（自制 256×256 PNG） | `overrides/luci/applications/luci-app-passwall/luasrc/view/passwall/global/status.htm` |
 | `luci-app-passwall2` 4 个 logo（自制 256×256 PNG） | `overrides/smpackage/luci-app-passwall2/luasrc/view/passwall2/global/status.htm` |
 | passwall 中文：阿里连接→AliCloud、谷歌连接→Google、GitHub 连接→GitHub、YouTube 连接→YouTube | `scripts/patch-source.py`（`po/zh_Hans/passwall.po`、`po/zh-cn/passwall.po`） |

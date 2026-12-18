@@ -6,7 +6,7 @@ luci-app-passwall2
 luci-app-vlmcsd
 luci-app-adguardhome
 luci-app-daede
-luci-app-daeuniverse
+luci-app-honk
 luci-app-nikki
 luci-app-quickfile
 luci-app-lucky

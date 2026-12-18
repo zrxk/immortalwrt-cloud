@@ -1,0 +1,19 @@
+# 构建产物必须包含的包（缺失即失败）
+luci-theme-argon
+luci-app-argon-config
+luci-app-passwall
+luci-app-passwall2
+luci-app-vlmcsd
+luci-app-adguardhome
+luci-app-daede
+luci-app-daeuniverse
+luci-app-nikki
+luci-app-quickfile
+luci-app-lucky
+honk
+dae
+daed
+lucky
+quickfile
+nikki
+mihomo

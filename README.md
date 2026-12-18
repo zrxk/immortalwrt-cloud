@@ -1,0 +1,106 @@
+# immortalwrt-cloud
+
+在 GitHub Actions 上云编译 **ImmortalWrt x86_64** 固件（目标 `x86/64`，设备 `generic`），
+基于 [`immortalwrt/immortalwrt`](https://github.com/immortalwrt/immortalwrt) `v25.12.0`，
+使用本项目 `configs/base.config` 中的全量配置。
+
+构建完成后在 Actions 运行页面的 **Artifacts** 下载：
+
+- `immortalwrt-x86-64-generic-squashfs-combined-efi.img.gz`（EFI 启动，推荐）
+- `immortalwrt-x86-64-generic-squashfs-combined.img.gz`（传统 BIOS 启动，若配置生成）
+- `*.manifest`、`config.buildinfo`、`feeds.buildinfo`、`SHA256SUMS`
+
+---
+
+## 已内置的定制
+
+| 需求 | 实现位置 |
+| --- | --- |
+| 使用 `src-git smpackage https://github.com/kenzok8/small-package` | `scripts/prepare.sh` 在 `feeds.conf.default` 追加 |
+| 默认 LAN IP `192.168.1.1` → `192.168.1.2` | `scripts/patch-source.py` 修改 `base-files` 的 `config_generate` |
+| 默认主题 Argon | `luci-light` / `luci-nginx` 集合依赖改为 `luci-theme-argon`；`files/etc/uci-defaults/99-set-argon-theme` 首次启动强制 |
+| 你的 config | `configs/base.config`（全量 332 KB，可直接改） |
+| `luci-app-adguardhome` 指定 `sirpdboy` 源 | `scripts/prepare.sh` 克隆该仓库并删除官方 luci feed 中的同名包 |
+| `luci-app-passwall` 8 个连通性 logo（自制 256×256 PNG） | `overrides/luci/applications/luci-app-passwall/luasrc/view/passwall/global/status.htm` |
+| `luci-app-passwall2` 4 个 logo（自制 256×256 PNG） | `overrides/smpackage/luci-app-passwall2/luasrc/view/passwall2/global/status.htm` |
+| passwall 中文：阿里连接→AliCloud、谷歌连接→Google、GitHub 连接→GitHub、YouTube 连接→YouTube | `scripts/patch-source.py`（`po/zh_Hans/passwall.po`、`po/zh-cn/passwall.po`） |
+| argon-config：Argon 主题设置→主题设置 | `scripts/patch-source.py` |
+| vlmcsd：Vlmcsd KMS 服务器/伺服器→KMS Server（简繁） | `scripts/patch-source.py` |
+| 额外：daed / daede 菜单标题统一为 Daed | `scripts/patch-source.py` |
+
+`assets/passwall/`、`assets/passwall2/` 里保留了这 12 张 256×256 PNG 原图，
+替换后运行 `scripts/embed-logos.py` 即可重新嵌入对应 `status.htm`。
+
+---
+
+## 触发构建
+
+1. **推送触发**：修改 `configs/`、`files/`、`overrides/`、`scripts/` 后推送到 `main`。
+2. **手动触发**：Actions → *Build ImmortalWrt* → **Run workflow**，可填：
+   - `source_ref`：源码 tag/分支，默认 `v25.12.0`
+   - `extra_packages`：本次额外启用的包，空格或逗号分隔，例如
+     `luci-app-openclash luci-app-mosdns`
+   - `upload_packages`：是否附带全部 ipk/apk 安装包
+
+单次全量构建约 **3~5 小时**（GitHub 免费 runner 上限 6 小时），
+工作流会先清理磁盘（约 30 GB 可用）再编译。
+
+---
+
+## 自选 small-package 插件（三种方式）
+
+**A. 持久化清单（推荐）**：编辑 `configs/packages.txt`，一行一个包名：
+
+```text
+luci-app-openclash
+luci-app-mosdns
+-luci-app-socat        # 前缀 - 表示强制关闭
+```
+
+提交后自动触发构建。包名对应 `feeds/smpackage` 中的目录名即可。
+
+**B. 一次性追加**：Run workflow 时在 `extra_packages` 里填写，不写回仓库。
+
+**C. 本地 menuconfig**（WSL / Linux，需已装编译依赖）：
+
+```bash
+bash scripts/menuconfig.sh     # 拉源码+feeds → menuconfig → 自动写回 configs/base.config
+git diff configs/base.config
+git add configs/base.config && git commit -m 'config: update' && git push
+```
+
+> `configs/base.config` 是全量 `.config`，menuconfig 改完整个文件都会被覆盖更新；
+> 构建时 `make defconfig` 会自动裁掉当前源码中不存在的包，不会导致失败。
+
+---
+
+## 目录结构
+
+```text
+.
+├── .github/workflows/build.yml   # 云编译流水线
+├── configs/
+│   ├── base.config               # 全量 .config（你的配置）
+│   └── packages.txt              # 追加/关闭插件清单
+├── files/                        # rootfs 覆盖层（dae geo 数据、nginx/quickfile 修复、argon 默认主题）
+├── overrides/                    # 直接覆盖 feeds 中的文件（passwall 状态页）
+├── assets/                       # 12 张自制 256×256 logo 原图
+└── scripts/
+    ├── prepare.sh                # 拉源码、feeds、第三方插件、应用定制
+    ├── apply-config.sh           # 生成 .config 并校验关键包
+    ├── patch-source.py           # IP / 主题 / 翻译等文本定制
+    ├── collect.sh                # 收集镜像与清单
+    ├── menuconfig.sh             # 本地自选插件并回写配置
+    ├── embed-logos.py            # 把 assets 重新嵌入 status.htm
+    ├── free-disk.sh              # runner 磁盘清理
+    └── install-deps.sh           # 编译依赖
+```
+
+---
+
+## 说明
+
+- `kenzok8/small-package` 跟随上游 `main`，上游变动可能导致个别插件编译失败；
+  失败时在 Actions 日志中搜索 `ERROR:`，或在 `configs/packages.txt` 中用 `-包名` 临时关闭。
+- adguardhome 固定使用 `sirpdboy/luci-app-adguardhome`，官方 luci feed 中的同名包会在构建时删除。
+- 仓库不包含任何 token/密钥；Actions 使用默认 `GITHUB_TOKEN` 仅上传 artifact。

@@ -1,0 +1,6 @@
+#!/bin/sh
+# 首次启动强制默认主题为 Argon
+[ -f /etc/config/luci ] || exit 0
+uci -q set luci.main.mediaurlbase='/luci-static/argon'
+uci -q commit luci
+exit 0

@@ -1,0 +1,9 @@
+/immortalwrt/
+/work/
+/artifacts/
+/build.log
+*.log
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db

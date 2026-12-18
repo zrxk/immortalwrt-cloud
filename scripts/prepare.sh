@@ -1,0 +1,121 @@
+#!/usr/bin/env bash
+# 准备 ImmortalWrt 构建源码树：拉源码、装 feeds、拉第三方插件、应用定制。
+set -euo pipefail
+
+REPO_ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
+SOURCE_REF="${SOURCE_REF:-v25.12.0}"
+SOURCE_URL="${SOURCE_URL:-https://github.com/immortalwrt/immortalwrt.git}"
+WORK_DIR="${WORK_DIR:-$REPO_ROOT/immortalwrt}"
+
+log()  { printf '\n\033[1;36m==> %s\033[0m\n' "$*"; }
+die()  { printf '\033[1;31mERROR: %s\033[0m\n' "$*" >&2; exit 1; }
+
+# ---------------------------------------------------------------- 1. 源码
+log "1/7 获取 ImmortalWrt 源码 (${SOURCE_REF})"
+if [ ! -d "$WORK_DIR/.git" ]; then
+	rm -rf "$WORK_DIR"
+	git clone --depth 1 --branch "$SOURCE_REF" "$SOURCE_URL" "$WORK_DIR" \
+		|| die "源码拉取失败：${SOURCE_URL} @ ${SOURCE_REF}"
+else
+	log "复用已存在的源码目录 ${WORK_DIR}"
+fi
+cd "$WORK_DIR"
+
+# ---------------------------------------------------------------- 2. feeds
+log "2/7 配置 feeds（追加 kenzok8/small-package）"
+if ! grep -qE '^src-git[[:space:]]+smpackage[[:space:]]' feeds.conf.default; then
+	echo 'src-git smpackage https://github.com/kenzok8/small-package' >> feeds.conf.default
+fi
+cat feeds.conf.default
+
+# ---------------------------------------------------------------- 3. 插件仓库
+log "3/7 拉取第三方插件仓库"
+clone_pkg() {
+	local url="$1" dir="$2"
+	if [ -d "package/${dir}/.git" ]; then
+		log "  已存在 package/${dir}"
+		return 0
+	fi
+	git clone --depth 1 "$url" "package/${dir}" || die "插件仓库拉取失败：${url}"
+}
+
+# adguardhome 指定使用 sirpdboy 源（仓库内为 luci-app-adguardhome/ 子目录）
+clone_pkg https://github.com/sirpdboy/luci-app-adguardhome.git luci-app-adguardhome
+# dae / honk / luci-app-daeuniverse 由同一个仓库提供
+clone_pkg https://github.com/QiuSimons/luci-app-daeuniverse.git daeuniverse
+clone_pkg https://github.com/nikkinikki-org/OpenWrt-nikki.git nikki
+clone_pkg https://github.com/gdy666/luci-app-lucky.git luci-app-lucky
+clone_pkg https://github.com/wkccd/quickfile.git quickfile
+clone_pkg https://github.com/kenzok8/openwrt-daede.git openwrt-daede
+
+# ---------------------------------------------------------------- 4. feeds 安装
+log "4/7 更新并安装 feeds（首次约 5~10 分钟）"
+./scripts/feeds update -a
+./scripts/feeds install -a
+
+# ---------------------------------------------------------------- 5. 冲突处理
+log "5/7 清理官方源中的 adguardhome，改用 sirpdboy 源"
+rm -rf feeds/luci/applications/luci-app-adguardhome
+rm -rf package/feeds/luci/luci-app-adguardhome
+find package/feeds -maxdepth 2 -type l -name 'luci-app-adguardhome' -delete 2>/dev/null || true
+
+# ---------------------------------------------------------------- 6. 覆盖文件 + 文本定制
+log "6/7 覆盖 passwall / passwall2 状态页（自制 256x256 logo）"
+copy_override() {
+	local src="$1" dst="$2"
+	[ -f "$src" ] || die "缺少覆盖文件：${src}"
+	[ -d "$(dirname "$dst")" ] || die "目标目录不存在：$(dirname "$dst")"
+	install -m 0644 "$src" "$dst"
+	echo "  已覆盖 ${dst#${WORK_DIR}/}"
+}
+copy_override \
+	"$REPO_ROOT/overrides/luci/applications/luci-app-passwall/luasrc/view/passwall/global/status.htm" \
+	"feeds/luci/applications/luci-app-passwall/luasrc/view/passwall/global/status.htm"
+if [ -d feeds/smpackage/luci-app-passwall/luasrc/view/passwall/global ]; then
+	copy_override \
+		"$REPO_ROOT/overrides/smpackage/luci-app-passwall/luasrc/view/passwall/global/status.htm" \
+		"feeds/smpackage/luci-app-passwall/luasrc/view/passwall/global/status.htm"
+fi
+copy_override \
+	"$REPO_ROOT/overrides/smpackage/luci-app-passwall2/luasrc/view/passwall2/global/status.htm" \
+	"feeds/smpackage/luci-app-passwall2/luasrc/view/passwall2/global/status.htm"
+
+python3 "$REPO_ROOT/scripts/patch-source.py" "$WORK_DIR"
+
+# ---------------------------------------------------------------- 7. files 覆盖层
+log "7/7 注入 files/ 覆盖层"
+mkdir -p files
+cp -a "$REPO_ROOT/files/." files/
+
+# ---------------------------------------------------------------- 校验
+log "校验定制结果"
+python3 - "$WORK_DIR" <<'PY'
+import base64, re, struct, sys, pathlib
+root = pathlib.Path(sys.argv[1])
+checks = [
+    ("feeds/luci/applications/luci-app-passwall/luasrc/view/passwall/global/status.htm", 8),
+    ("feeds/smpackage/luci-app-passwall2/luasrc/view/passwall2/global/status.htm", 4),
+]
+for rel, expect in checks:
+    data = (root / rel).read_bytes()
+    imgs = re.findall(rb'<img[^>]*?src=["\']data:image/png;base64,([A-Za-z0-9+/=]+)["\']', data)
+    if len(imgs) != expect:
+        raise SystemExit(f"ERROR: {rel} 中 logo 数量 {len(imgs)} != {expect}")
+    for index, b64 in enumerate(imgs, 1):
+        raw = base64.b64decode(b64)
+        w, h = struct.unpack(">II", raw[16:24])
+        if (w, h) != (256, 256):
+            raise SystemExit(f"ERROR: {rel} 第 {index} 个 logo 尺寸 {w}x{h} != 256x256")
+    print(f"  OK  {rel}: {len(imgs)} x 256x256 PNG")
+
+cfg = (root / "package/base-files/files/bin/config_generate").read_text(errors="ignore")
+assert 'lan) ipad=${ipaddr:-"192.168.1.2"} ;;' in cfg, "LAN IP 未修改"
+print("  OK  默认 LAN IP = 192.168.1.2")
+
+for collection in ("luci-light", "luci-nginx"):
+    mk = (root / f"feeds/luci/collections/{collection}/Makefile").read_text(errors="ignore")
+    assert "+luci-theme-argon" in mk, f"{collection} 默认主题未改为 argon"
+print("  OK  luci-light / luci-nginx 默认主题 = argon")
+PY
+
+log "源码准备完成：${WORK_DIR}"

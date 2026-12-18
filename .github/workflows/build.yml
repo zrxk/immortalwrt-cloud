@@ -1,0 +1,117 @@
+name: Build ImmortalWrt
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'configs/**'
+      - 'files/**'
+      - 'overrides/**'
+      - 'scripts/**'
+      - 'assets/**'
+      - '.github/workflows/build.yml'
+  workflow_dispatch:
+    inputs:
+      source_ref:
+        description: 'ImmortalWrt 源码 ref（tag 或分支，默认 v25.12.0）'
+        required: true
+        default: 'v25.12.0'
+      extra_packages:
+        description: '本次追加启用的软件包（空格或逗号分隔，例如：luci-app-openclash luci-app-mosdns）'
+        required: false
+        default: ''
+      upload_packages:
+        description: '同时上传全部 ipk/apk 安装包（体积较大）'
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: x86_64 / ${{ inputs.source_ref || 'v25.12.0' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    env:
+      SOURCE_REF: ${{ inputs.source_ref || 'v25.12.0' }}
+      EXTRA_PACKAGES: ${{ inputs.extra_packages }}
+      UPLOAD_PACKAGES: ${{ inputs.upload_packages }}
+
+    steps:
+      - name: Checkout build recipe
+        uses: actions/checkout@v4
+
+      - name: Show runner resources
+        run: |
+          echo "CPU: $(nproc), RAM: $(free -h | awk '/Mem:/{print $2}')"
+          df -h /
+
+      - name: Free disk space
+        run: bash scripts/free-disk.sh
+
+      - name: Install build dependencies
+        run: sudo bash scripts/install-deps.sh
+
+      - name: Prepare source tree (feeds, overlays, translations)
+        run: bash scripts/prepare.sh
+
+      - name: Apply configuration and check symbols
+        run: bash scripts/apply-config.sh
+
+      - name: Download source tarballs
+        run: |
+          cd immortalwrt
+          make download -j8 || make download -j1 V=s
+
+      - name: Compile firmware
+        run: |
+          cd immortalwrt
+          set -o pipefail
+          make -j"$(( $(nproc) + 1 ))" 2>&1 | tee build.log
+
+      - name: Collect artifacts
+        if: always()
+        run: bash scripts/collect.sh
+
+      - name: Failure diagnostics
+        if: failure()
+        run: |
+          mkdir -p artifacts
+          if [ -f immortalwrt/build.log ]; then
+            echo '### 构建失败，日志末尾 200 行' >> "$GITHUB_STEP_SUMMARY"
+            echo '```' >> "$GITHUB_STEP_SUMMARY"
+            tail -n 200 immortalwrt/build.log >> "$GITHUB_STEP_SUMMARY"
+            echo '```' >> "$GITHUB_STEP_SUMMARY"
+            cp immortalwrt/build.log artifacts/build.log
+          fi
+
+      - name: Build summary
+        if: always()
+        run: |
+          {
+            echo "### ImmortalWrt 构建结果"
+            echo ""
+            echo "- 源码 ref: \`${SOURCE_REF}\`"
+            echo "- 附加包: \`${EXTRA_PACKAGES:-无}\`"
+            echo ""
+            if [ -f immortalwrt/bin/targets/x86/64/config.buildinfo ]; then
+              grep -E '^CONFIG_TARGET_(BOARD|SUBTARGET|PROFILE|DEVICE_x86_64)' immortalwrt/bin/targets/x86/64/config.buildinfo | head -10 | sed 's/^/- /'
+            fi
+            echo ""
+            ls -lh artifacts/ 2>/dev/null | tail -n +2 | awk '{print "- " $9 " (" $5 ")"}'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload firmware
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: immortalwrt-${{ env.SOURCE_REF }}-${{ github.run_number }}
+          path: artifacts/
+          retention-days: 20
+          if-no-files-found: warn

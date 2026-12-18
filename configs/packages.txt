@@ -1,0 +1,20 @@
+# 自选插件清单（构建时逐行追加到 .config）
+#
+# 规则：
+#   luci-app-openclash        -> CONFIG_PACKAGE_luci-app-openclash=y
+#   -luci-app-openclash       -> # CONFIG_PACKAGE_luci-app-openclash is not set
+#   # 开头为注释，空行忽略
+#
+# small-package（kenzok8）里的插件都可以直接写包名，例如：
+#   luci-app-openclash
+#   luci-app-mosdns
+#   luci-app-ssr-plus
+#   luci-app-v2raya
+#   luci-app-filetransfer
+#   luci-app-socat
+#   luci-app-wol
+#
+# 注意：基础配置 configs/base.config 里已经选好的包不用重复写；
+#       这里适合“在默认基础上临时增删”。
+#       改完提交到 main 会自动触发构建，也可以在 Actions 页面手动 Run workflow，
+#       用 extra_packages 输入一次性追加（不写回仓库）。

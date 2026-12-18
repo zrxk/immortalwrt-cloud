@@ -48,16 +48,42 @@ clone_pkg https://github.com/gdy666/luci-app-lucky.git luci-app-lucky
 clone_pkg https://github.com/wkccd/quickfile.git quickfile
 clone_pkg https://github.com/kenzok8/openwrt-daede.git openwrt-daede
 
+# daeuniverse 仓库与 openwrt-daede 都提供 dae 包，保留 openwrt-daede 的完整版本
+# （带 /etc/init.d/dae 与 /etc/config/dae，luci-app-daede 依赖它），去掉重复定义。
+rm -rf package/daeuniverse/dae
+
 # ---------------------------------------------------------------- 4. feeds 安装
 log "4/7 更新并安装 feeds（首次约 5~10 分钟）"
 ./scripts/feeds update -a
 ./scripts/feeds install -a
 
 # ---------------------------------------------------------------- 5. 冲突处理
-log "5/7 清理官方源中的 adguardhome，改用 sirpdboy 源"
+log "5/7 处理本地插件与 feeds 的重复包"
 rm -rf feeds/luci/applications/luci-app-adguardhome
-rm -rf package/feeds/luci/luci-app-adguardhome
-find package/feeds -maxdepth 2 -type l -name 'luci-app-adguardhome' -delete 2>/dev/null || true
+
+# 本地 package/ 中已存在的包优先，删除 feeds 中同名符号链接，避免 Kconfig 重复定义
+python3 - "$WORK_DIR" <<'PY'
+import pathlib
+import re
+import sys
+
+root = pathlib.Path(sys.argv[1])
+local_names = set()
+for makefile in (root / "package").rglob("Makefile"):
+    rel = makefile.relative_to(root).as_posix()
+    if rel.startswith("package/feeds/"):
+        continue
+    for match in re.finditer(r"^PKG_NAME\s*:?=\s*(\S+)", makefile.read_text(errors="ignore"), re.M):
+        local_names.add(match.group(1))
+
+removed = 0
+for link in (root / "package" / "feeds").glob("*/*"):
+    if link.name in local_names and link.is_symlink():
+        link.unlink()
+        removed += 1
+        print(f"  remove duplicate feed link: {link.relative_to(root)}")
+print(f"  本地包 {len(local_names)} 个，移除重复 feed 链接 {removed} 个")
+PY
 
 # ---------------------------------------------------------------- 6. 覆盖文件 + 文本定制
 log "6/7 覆盖 passwall / passwall2 状态页（自制 256x256 logo）"

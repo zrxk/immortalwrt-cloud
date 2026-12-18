@@ -73,6 +73,12 @@ jobs:
         run: |
           cd immortalwrt
           set -o pipefail
+          # rust 1.94 的 bootstrap sanity check 会在 PATH 里查找交叉 gcc
+          # (x86_64-openwrt-linux-musl-gcc)，而 host 构建默认不带工具链路径，
+          # 因此先构建工具链并把它的 bin 加入 PATH。
+          make -j"$(( $(nproc) + 1 ))" toolchain/compile 2>&1 | tee toolchain.log
+          TC_DIR=$(ls -d staging_dir/toolchain-* | head -1)
+          export PATH="$PWD/$TC_DIR/bin:$PATH"
           make -j"$(( $(nproc) + 1 ))" 2>&1 | tee build.log
 
       - name: Collect artifacts
@@ -89,6 +95,9 @@ jobs:
             tail -n 200 immortalwrt/build.log >> "$GITHUB_STEP_SUMMARY"
             echo '```' >> "$GITHUB_STEP_SUMMARY"
             cp immortalwrt/build.log artifacts/build.log
+          fi
+          if [ -d immortalwrt/logs ]; then
+            tar -C immortalwrt -czf artifacts/build-logs.tar.gz logs
           fi
 
       - name: Build summary

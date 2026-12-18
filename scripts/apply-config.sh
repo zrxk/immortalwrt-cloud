@@ -68,7 +68,7 @@ if [ "$missing" -ne 0 ]; then
 fi
 
 echo ""
-echo "  目标      : ${CONFIG_TARGET_BOARD:-?} / $(grep -E '^CONFIG_TARGET_SUBTARGET=' .config | cut -d'"' -f2)"
+echo "  目标      : $(grep -E '^CONFIG_TARGET_BOARD=' .config | cut -d'"' -f2) / $(grep -E '^CONFIG_TARGET_SUBTARGET=' .config | cut -d'"' -f2)"
 echo "  passwall  : $(grep -E '^CONFIG_PACKAGE_luci-app-passwall=' .config | cut -d= -f2)"
 echo "  passwall2 : $(grep -E '^CONFIG_PACKAGE_luci-app-passwall2=' .config | cut -d= -f2)"
 echo "  argon     : $(grep -E '^CONFIG_PACKAGE_luci-theme-argon=' .config | cut -d= -f2)"

@@ -54,8 +54,14 @@ rm -rf package/daeuniverse/dae
 
 # ---------------------------------------------------------------- 4. feeds 安装
 log "4/7 更新并安装 feeds（首次约 5~10 分钟）"
-./scripts/feeds update -a
-./scripts/feeds install -a
+if ! ./scripts/feeds update -a; then
+	log "feeds update 首次返回非 0（small-package 中个别 Makefile 索引告警），重试一次"
+	./scripts/feeds update -a
+fi
+if ! ./scripts/feeds install -a; then
+	log "feeds install 首次返回非 0，重试一次"
+	./scripts/feeds install -a
+fi
 
 # ---------------------------------------------------------------- 5. 冲突处理
 log "5/7 处理本地插件与 feeds 的重复包"

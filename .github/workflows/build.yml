@@ -79,6 +79,8 @@ jobs:
           make -j"$(( $(nproc) + 1 ))" toolchain/compile 2>&1 | tee toolchain.log
           TC_DIR=$(ls -d staging_dir/toolchain-* | head -1)
           export PATH="$PWD/$TC_DIR/bin:$PATH"
+          # 单独构建 rust host 并保留完整日志（world 模式下错误会被吞掉）
+          make package/feeds/packages/rust/host/compile V=s -j1 2>&1 | tee rust-host.log
           make -j"$(( $(nproc) + 1 ))" 2>&1 | tee build.log
 
       - name: Collect artifacts
@@ -96,6 +98,9 @@ jobs:
             echo '```' >> "$GITHUB_STEP_SUMMARY"
             cp immortalwrt/build.log artifacts/build.log
           fi
+          for f in toolchain.log rust-host.log; do
+            [ -f "immortalwrt/$f" ] && cp "immortalwrt/$f" artifacts/
+          done
           if [ -d immortalwrt/logs ]; then
             tar -C immortalwrt -czf artifacts/build-logs.tar.gz logs
           fi

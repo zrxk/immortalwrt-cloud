@@ -83,7 +83,7 @@ git add configs/base.config && git commit -m 'config: update' && git push
 ├── configs/
 │   ├── base.config               # 全量 .config（你的配置）
 │   └── packages.txt              # 追加/关闭插件清单
-├── files/                        # rootfs 覆盖层（dae geo 数据、nginx/quickfile 修复、argon 默认主题）
+├── files/                        # rootfs 覆盖层（dae geo 数据、nginx 站点修复、argon 默认主题）
 ├── overrides/                    # 直接覆盖 feeds 中的文件（passwall 状态页）
 ├── assets/                       # 12 张自制 256×256 logo 原图
 └── scripts/
@@ -104,4 +104,7 @@ git add configs/base.config && git commit -m 'config: update' && git push
 - `kenzok8/small-package` 跟随上游 `main`，上游变动可能导致个别插件编译失败；
   失败时在 Actions 日志中搜索 `ERROR:`，或在 `configs/packages.txt` 中用 `-包名` 临时关闭。
 - adguardhome 固定使用 `sirpdboy/luci-app-adguardhome`，官方 luci feed 中的同名包会在构建时删除。
+- 为避免 rust 1.94 的 CI LLVM 产物过期（404）导致构建失败，默认关闭 rust 依赖插件：
+  `quickfile`、`shadowsocks-rust`、`ruby YJIT`。passwall / passwall2 仍保留 Xray、SingBox、
+  Hysteria、SSR 等核心；如需恢复这些插件，需要在 CI 安装匹配版本的 LLVM 或改用预编译二进制。
 - 仓库不包含任何 token/密钥；Actions 使用默认 `GITHUB_TOKEN` 仅上传 artifact。

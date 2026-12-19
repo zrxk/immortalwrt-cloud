@@ -66,6 +66,15 @@ for pkg in honk dae daed luci-app-daede luci-app-honk; do
 	fi
 done
 
+# small-package 当前的 honk 包漏提交了 files/update.sh（install 段会引用），从上游补齐
+if [ -d feeds/smpackage/honk/files ] && [ ! -f feeds/smpackage/honk/files/update.sh ]; then
+	log "补全 honk/files/update.sh（small-package 漏文件）"
+	curl -fsSL --retry 3 \
+		https://raw.githubusercontent.com/kenzok8/openwrt-honk/main/honk/files/update.sh \
+		-o feeds/smpackage/honk/files/update.sh || die "无法下载 honk update.sh"
+	chmod 0755 feeds/smpackage/honk/files/update.sh
+fi
+
 # ---------------------------------------------------------------- 5. 冲突处理
 log "5/7 处理本地插件与 feeds 的重复包"
 rm -rf feeds/luci/applications/luci-app-adguardhome

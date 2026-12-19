@@ -1,14 +1,31 @@
 # immortalwrt-cloud
 
+[![Build ImmortalWrt](https://github.com/zrxk/immortalwrt-cloud/actions/workflows/build.yml/badge.svg)](https://github.com/zrxk/immortalwrt-cloud/actions/workflows/build.yml)
+
 在 GitHub Actions 上云编译 **ImmortalWrt x86_64** 固件（目标 `x86/64`，设备 `generic`），
 基于 [`immortalwrt/immortalwrt`](https://github.com/immortalwrt/immortalwrt) `v25.12.0`，
 使用本项目 `configs/base.config` 中的全量配置。
 
-构建完成后在 Actions 运行页面的 **Artifacts** 下载：
+## 下载
 
-- `immortalwrt-x86-64-generic-squashfs-combined-efi.img.gz`（EFI 启动，推荐）
-- `immortalwrt-x86-64-generic-squashfs-combined.img.gz`（传统 BIOS 启动，若配置生成）
-- `*.manifest`、`config.buildinfo`、`feeds.buildinfo`、`SHA256SUMS`
+最新固件：[**Release v25.12.0-cloud**](https://github.com/zrxk/immortalwrt-cloud/releases/tag/v25.12.0-cloud)（2026-12-19 构建，Actions run [#10](https://github.com/zrxk/immortalwrt-cloud/actions/runs/50484911812)）
+
+- `immortalwrt-x86-64-generic-squashfs-combined-efi.img.gz` —— **UEFI 启动，推荐**
+- `immortalwrt-x86-64-generic-squashfs-rootfs.img.gz` —— 仅根分区
+- `immortalwrt-x86-64.manifest`、`SHA256SUMS`、`config.buildinfo`、`feeds.buildinfo`
+
+也可以在 Actions 最近一次成功运行的 **Artifacts** 中下载（保留 20 天）。
+
+## 已验证内容
+
+在最终镜像（run #10）中解包逐项核对：
+
+- 默认 LAN IP = `192.168.1.2`（`/bin/config_generate`）
+- 默认主题 Argon（`/etc/uci-defaults/99-set-argon-theme` + `/www/luci-static/argon`）
+- passwall 状态页 8 张、passwall2 状态页 4 张，全部为 256×256 PNG
+- passwall 中文连接名：AliCloud / Google / GitHub / YouTube
+- vlmcsd 简体与繁体均为 `KMS Server`（`vlmcsd.zh-cn.lmo` / `vlmcsd.zh-tw.lmo`）
+- argon-config 菜单为「主题设置」；daede 菜单标题为 Daed
 
 ---
 
@@ -108,4 +125,5 @@ git add configs/base.config && git commit -m 'config: update' && git push
   `quickfile`、`shadowsocks-rust`、`tuic-client`，并关闭 `ruby YJIT`（ruby 本体由
   luci-app-openclash 依赖，保留但不再触发 rust）。passwall / passwall2 仍保留 Xray、SingBox、
   Hysteria、SSR 等核心；如需恢复这些插件，需要在 CI 安装匹配版本的 LLVM 或改用预编译二进制。
+- 已启用 `zh_Hant` 语言，`luci-i18n-vlmcsd-zh-tw` 会随镜像安装，繁体界面同样显示 `KMS Server`。
 - 仓库不包含任何 token/密钥；Actions 使用默认 `GITHUB_TOKEN` 仅上传 artifact。

@@ -105,6 +105,7 @@ git add configs/base.config && git commit -m 'config: update' && git push
   失败时在 Actions 日志中搜索 `ERROR:`，或在 `configs/packages.txt` 中用 `-包名` 临时关闭。
 - adguardhome 固定使用 `sirpdboy/luci-app-adguardhome`，官方 luci feed 中的同名包会在构建时删除。
 - 为避免 rust 1.94 的 CI LLVM 产物过期（404）导致构建失败，默认关闭 rust 依赖插件：
-  `quickfile`、`shadowsocks-rust`、`ruby YJIT`。passwall / passwall2 仍保留 Xray、SingBox、
+  `quickfile`、`shadowsocks-rust`、`tuic-client`，并关闭 `ruby YJIT`（ruby 本体由
+  luci-app-openclash 依赖，保留但不再触发 rust）。passwall / passwall2 仍保留 Xray、SingBox、
   Hysteria、SSR 等核心；如需恢复这些插件，需要在 CI 安装匹配版本的 LLVM 或改用预编译二进制。
 - 仓库不包含任何 token/密钥；Actions 使用默认 `GITHUB_TOKEN` 仅上传 artifact。

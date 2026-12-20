@@ -40,7 +40,7 @@
 | 你的 config | `configs/base.config`（全量 332 KB，可直接改） |
 | `luci-app-adguardhome` 指定 `sirpdboy` 源 | `scripts/prepare.sh` 克隆该仓库并删除官方 luci feed 中的同名包 |
 | quickfile（Rust 后端 + LuCI 前端） | small-package 的 `luci-app-quickfile` + `quickfile`；rust host 用系统 LLVM 21 编译，nginx 站点由 `files/etc/uci-defaults/99-fix-nginx-quickfile` 配置 |
-| luci-app-ssr-plus 状态栏图片（flags / site icons） | `overrides/smpackage/luci-app-ssr-plus`（补齐 passwall 静态资源，`status_bottom.htm` 的 flag 改为 `.png`） |
+| luci-app-ssr-plus 状态栏图片（flags / site icons） | `overrides/smpackage/luci-app-ssr-plus/{img,flags,luasrc}`（`status_bottom.htm` 的 flag 改为 `.png`） |
 | honk / dae / daed / luci-app-daede / luci-app-honk | 全部使用 small-package 源（不额外克隆第三方 dae 仓库） |
 | `luci-app-passwall` 8 个连通性 logo（自制 256×256 PNG） | `overrides/luci/applications/luci-app-passwall/luasrc/view/passwall/global/status.htm` |
 | `luci-app-passwall2` 4 个 logo（自制 256×256 PNG） | `overrides/smpackage/luci-app-passwall2/luasrc/view/passwall2/global/status.htm` |

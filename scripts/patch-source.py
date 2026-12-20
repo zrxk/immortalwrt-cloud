@@ -106,7 +106,7 @@ def main() -> None:
             rust_text = rust_text.replace(
                 "--set=llvm.download-ci-llvm=true \\",
                 "--set=llvm.download-ci-llvm=false \\\n"
-                "\t--set=llvm-config=/usr/bin/llvm-config-21 \\\n"
+                "\t--set=target.$(RUSTC_HOST_ARCH).llvm-config=/usr/bin/llvm-config-21 \\\n"
                 "\t--set=llvm.link-shared=true \\",
                 1,
             )

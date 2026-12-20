@@ -94,6 +94,27 @@ def main() -> None:
     else:
         fail(f"{cfg_rel} 中找不到默认 LAN IP 定义")
 
+    # 1.5 rust host：改用系统 LLVM 21（rust-lang CI LLVM 产物已过期 404）
+    rust_mk = ROOT / "feeds/packages/lang/rust/Makefile"
+    if not rust_mk.is_file():
+        warn("feeds/packages/lang/rust/Makefile 不存在，跳过 rust LLVM 补丁")
+    else:
+        rust_text = read(rust_mk)
+        if "--set=llvm.download-ci-llvm=false" in rust_text:
+            print("  skip     feeds/packages/lang/rust/Makefile  [已使用系统 LLVM]")
+        elif "--set=llvm.download-ci-llvm=true \\" in rust_text:
+            rust_text = rust_text.replace(
+                "--set=llvm.download-ci-llvm=true \\",
+                "--set=llvm.download-ci-llvm=false \\\n"
+                "\t--set=llvm-config=/usr/bin/llvm-config-21 \\\n"
+                "\t--set=llvm.link-shared=true \\",
+                1,
+            )
+            write(rust_mk, rust_text)
+            print("  patched  feeds/packages/lang/rust/Makefile  [系统 LLVM 21]")
+        else:
+            warn("rust Makefile 中找不到 download-ci-llvm 配置")
+
     # 2. 集合包默认主题：bootstrap -> argon（否则会被依赖拉回 bootstrap）
     for collection in ("luci-light", "luci-nginx"):
         patch_text(

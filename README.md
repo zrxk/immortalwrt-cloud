@@ -38,6 +38,7 @@
 | 默认主题 Argon | `luci-light` / `luci-nginx` 集合依赖改为 `luci-theme-argon`；`files/etc/uci-defaults/99-set-argon-theme` 首次启动强制 |
 | 你的 config | `configs/base.config`（全量 332 KB，可直接改） |
 | `luci-app-adguardhome` 指定 `sirpdboy` 源 | `scripts/prepare.sh` 克隆该仓库并删除官方 luci feed 中的同名包 |
+| quickfile（Rust 后端 + LuCI 前端） | small-package 的 `luci-app-quickfile` + `quickfile`；rust host 用系统 LLVM 21 编译，nginx 站点由 `files/etc/uci-defaults/99-fix-nginx-quickfile` 配置 |
 | honk / dae / daed / luci-app-daede / luci-app-honk | 全部使用 small-package 源（不额外克隆第三方 dae 仓库） |
 | `luci-app-passwall` 8 个连通性 logo（自制 256×256 PNG） | `overrides/luci/applications/luci-app-passwall/luasrc/view/passwall/global/status.htm` |
 | `luci-app-passwall2` 4 个 logo（自制 256×256 PNG） | `overrides/smpackage/luci-app-passwall2/luasrc/view/passwall2/global/status.htm` |
@@ -121,9 +122,10 @@ git add configs/base.config && git commit -m 'config: update' && git push
 - `kenzok8/small-package` 跟随上游 `main`，上游变动可能导致个别插件编译失败；
   失败时在 Actions 日志中搜索 `ERROR:`，或在 `configs/packages.txt` 中用 `-包名` 临时关闭。
 - adguardhome 固定使用 `sirpdboy/luci-app-adguardhome`，官方 luci feed 中的同名包会在构建时删除。
-- 为避免 rust 1.94 的 CI LLVM 产物过期（404）导致构建失败，默认关闭 rust 依赖插件：
-  `quickfile`、`shadowsocks-rust`、`tuic-client`，并关闭 `ruby YJIT`（ruby 本体由
-  luci-app-openclash 依赖，保留但不再触发 rust）。passwall / passwall2 仍保留 Xray、SingBox、
-  Hysteria、SSR 等核心；如需恢复这些插件，需要在 CI 安装匹配版本的 LLVM 或改用预编译二进制。
+- quickfile 已按 small-package 指引加入（`luci-app-quickfile` + `quickfile`）。rust 1.94 的
+  CI LLVM 产物已过期（404），因此 `scripts/install-deps.sh` 安装系统 LLVM 21，
+  `scripts/patch-source.py` 把 rust 包改为 `llvm-config-21` 编译。
+- `shadowsocks-rust`、`tuic-client` 仍默认关闭（rust 环境已可用，可在 `configs/packages.txt`
+  中按需恢复）；`ruby` 保留但关闭 YJIT。
 - 已启用 `zh_Hant` 语言，`luci-i18n-vlmcsd-zh-tw` 会随镜像安装，繁体界面同样显示 `KMS Server`。
 - 仓库不包含任何 token/密钥；Actions 使用默认 `GITHUB_TOKEN` 仅上传 artifact。

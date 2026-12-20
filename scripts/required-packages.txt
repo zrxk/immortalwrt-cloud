@@ -8,10 +8,12 @@ luci-app-adguardhome
 luci-app-daede
 luci-app-honk
 luci-app-nikki
+luci-app-quickfile
 luci-app-lucky
 honk
 dae
 daed
 lucky
+quickfile
 nikki
 mihomo

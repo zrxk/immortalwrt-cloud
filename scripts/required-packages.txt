@@ -17,3 +17,6 @@ lucky
 quickfile
 nikki
 mihomo
+luci-app-ssr-plus
+tuic-client
+shadowsocks-rust-sslocal

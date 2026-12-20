@@ -11,6 +11,7 @@
 最新固件：[**Release v25.12.0-cloud**](https://github.com/zrxk/immortalwrt-cloud/releases/tag/v25.12.0-cloud)（2026-12-19 构建，Actions run [#10](https://github.com/zrxk/immortalwrt-cloud/actions/runs/50484911812)）
 
 - `immortalwrt-x86-64-generic-squashfs-combined-efi.img.gz` —— **UEFI 启动，推荐**
+- `immortalwrt-x86-64-generic-squashfs-combined-efi.vmdk` —— **VMware 虚拟机磁盘**
 - `immortalwrt-x86-64-generic-squashfs-rootfs.img.gz` —— 仅根分区
 - `immortalwrt-x86-64.manifest`、`SHA256SUMS`、`config.buildinfo`、`feeds.buildinfo`
 
@@ -39,6 +40,7 @@
 | 你的 config | `configs/base.config`（全量 332 KB，可直接改） |
 | `luci-app-adguardhome` 指定 `sirpdboy` 源 | `scripts/prepare.sh` 克隆该仓库并删除官方 luci feed 中的同名包 |
 | quickfile（Rust 后端 + LuCI 前端） | small-package 的 `luci-app-quickfile` + `quickfile`；rust host 用系统 LLVM 21 编译，nginx 站点由 `files/etc/uci-defaults/99-fix-nginx-quickfile` 配置 |
+| luci-app-ssr-plus 状态栏图片（flags / site icons） | `overrides/smpackage/luci-app-ssr-plus`（补齐 passwall 静态资源，`status_bottom.htm` 的 flag 改为 `.png`） |
 | honk / dae / daed / luci-app-daede / luci-app-honk | 全部使用 small-package 源（不额外克隆第三方 dae 仓库） |
 | `luci-app-passwall` 8 个连通性 logo（自制 256×256 PNG） | `overrides/luci/applications/luci-app-passwall/luasrc/view/passwall/global/status.htm` |
 | `luci-app-passwall2` 4 个 logo（自制 256×256 PNG） | `overrides/smpackage/luci-app-passwall2/luasrc/view/passwall2/global/status.htm` |
@@ -122,10 +124,10 @@ git add configs/base.config && git commit -m 'config: update' && git push
 - `kenzok8/small-package` 跟随上游 `main`，上游变动可能导致个别插件编译失败；
   失败时在 Actions 日志中搜索 `ERROR:`，或在 `configs/packages.txt` 中用 `-包名` 临时关闭。
 - adguardhome 固定使用 `sirpdboy/luci-app-adguardhome`，官方 luci feed 中的同名包会在构建时删除。
-- quickfile 已按 small-package 指引加入（`luci-app-quickfile` + `quickfile`）。rust 1.94 的
-  CI LLVM 产物已过期（404），因此 `scripts/install-deps.sh` 安装系统 LLVM 21，
-  `scripts/patch-source.py` 把 rust 包改为 `llvm-config-21` 编译。
-- `shadowsocks-rust`、`tuic-client` 仍默认关闭（rust 环境已可用，可在 `configs/packages.txt`
-  中按需恢复）；`ruby` 保留但关闭 YJIT。
+- rust host 使用**系统 LLVM 21**：`scripts/install-deps.sh` 安装 `llvm-21-dev`，
+  `scripts/patch-source.py` 把 rust 包改为 `llvm.download-ci-llvm=false` +
+  `target.<host>.llvm-config=/usr/bin/llvm-config-21`。因此 `quickfile`、
+  `shadowsocks-rust`、`tuic-client` 均已恢复构建。
+- `CONFIG_VMDK_IMAGES=y` 会额外生成 VMware `.vmdk`，由 `scripts/collect.sh` 一并上传。
 - 已启用 `zh_Hant` 语言，`luci-i18n-vlmcsd-zh-tw` 会随镜像安装，繁体界面同样显示 `KMS Server`。
 - 仓库不包含任何 token/密钥；Actions 使用默认 `GITHUB_TOKEN` 仅上传 artifact。

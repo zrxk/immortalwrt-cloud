@@ -124,6 +124,13 @@ copy_override \
 	"$REPO_ROOT/overrides/smpackage/luci-app-passwall2/luasrc/view/passwall2/global/status.htm" \
 	"feeds/smpackage/luci-app-passwall2/luasrc/view/passwall2/global/status.htm"
 
+# luci-app-ssr-plus 状态栏图片（passwall 静态资源在 feed 中缺失）：htdocs + 改过的 status_bottom.htm
+SSR_OVERRIDE="$REPO_ROOT/overrides/smpackage/luci-app-ssr-plus"
+if [ -d "$SSR_OVERRIDE" ] && [ -d feeds/smpackage/luci-app-ssr-plus ]; then
+	cp -a "$SSR_OVERRIDE/." feeds/smpackage/luci-app-ssr-plus/
+	echo "  已合并 luci-app-ssr-plus 覆盖资源（flags/site icons）"
+fi
+
 python3 "$REPO_ROOT/scripts/patch-source.py" "$WORK_DIR"
 
 # ---------------------------------------------------------------- 7. files 覆盖层

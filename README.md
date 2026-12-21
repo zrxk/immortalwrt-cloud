@@ -8,7 +8,7 @@
 
 ## 下载
 
-最新固件：[**Release v25.12.0-cloud**](https://github.com/zrxk/immortalwrt-cloud/releases/tag/v25.12.0-cloud)（2026-12-20 构建，Actions run [#23](https://github.com/zrxk/immortalwrt-cloud/actions/runs/50583691431)）
+最新固件：[**Release v25.12.0-cloud**](https://github.com/zrxk/immortalwrt-cloud/releases/tag/v25.12.0-cloud)（2026-12-22 构建，Actions run [#27](https://github.com/zrxk/immortalwrt-cloud/actions/runs/50847025891)）
 
 - `immortalwrt-x86-64-generic-squashfs-combined-efi.img.gz` —— **UEFI 启动，推荐**
 - `immortalwrt-x86-64-generic-squashfs-combined-efi.vmdk` —— **VMware 虚拟机磁盘**
@@ -19,7 +19,7 @@
 
 ## 已验证内容
 
-在最终镜像（run #23）中解包逐项核对：
+在最终镜像（run #27）中解包逐项核对：
 
 - 默认 LAN IP = `192.168.1.2`（`/bin/config_generate`）
 - 默认主题 Argon（`/etc/uci-defaults/99-set-argon-theme` + `/www/luci-static/argon`）
@@ -27,8 +27,8 @@
 - passwall 中文连接名：AliCloud / Google / GitHub / YouTube
 - vlmcsd 简体与繁体均为 `KMS Server`（`vlmcsd.zh-cn.lmo` / `vlmcsd.zh-tw.lmo`）
 - argon-config 菜单为「主题设置」；daede 菜单标题为 Daed
-- quickfile：`/usr/bin/quickfile`、`/etc/init.d/quickfile`、`/etc/nginx/conf.d/quickfile.locations`
-- shadowsocks-rust / tuic-client 均已安装
+- quickfile 1.0.16：`/usr/bin/quickfile`、`/etc/init.d/quickfile`、`/etc/nginx/conf.d/quickfile.locations`
+- `tuic-client 2.5.0`（`--version` 实测）与 `shadowsocks-rust-sslocal 1.25.0` 已安装（预编译）
 - luci-app-ssr-plus 状态栏：`/www/luci-static/passwall/img`（12）、`flags`（256），htm 已改用 `.png` 国旗
 - VMDK 为合法 VMware 磁盘（文件头 `KDMV`）
 

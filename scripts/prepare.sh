@@ -103,6 +103,17 @@ for link in (root / "package" / "feeds").glob("*/*"):
 print(f"  本地包 {len(local_names)} 个，移除重复 feed 链接 {removed} 个")
 PY
 
+# 优先使用 small-package 的预编译 tuic-client / shadowsocks-rust：
+# 避免 rust 源码编译，也规避 crates.io 解析/网络抖动导致的构建失败
+for pkg in tuic-client shadowsocks-rust; do
+	if [ -d "feeds/smpackage/$pkg" ]; then
+		rm -rf "package/feeds/packages/$pkg"
+		mkdir -p package/feeds/smpackage
+		ln -sfn "../../../feeds/smpackage/$pkg" "package/feeds/smpackage/$pkg"
+		log "使用 small-package 预编译包：${pkg}"
+	fi
+done
+
 # ---------------------------------------------------------------- 6. 覆盖文件 + 文本定制
 log "6/7 覆盖 passwall / passwall2 状态页（自制 256x256 logo）"
 copy_override() {

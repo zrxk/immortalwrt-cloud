@@ -130,8 +130,9 @@ git add configs/base.config && git commit -m 'config: update' && git push
 - adguardhome 固定使用 `sirpdboy/luci-app-adguardhome`，官方 luci feed 中的同名包会在构建时删除。
 - rust host 使用**系统 LLVM 21**：`scripts/install-deps.sh` 安装 `llvm-21-dev`，
   `scripts/patch-source.py` 把 rust 包改为 `llvm.download-ci-llvm=false` +
-  `target.<host>.llvm-config=/usr/bin/llvm-config-21`。因此 `quickfile`、
-  `shadowsocks-rust`、`tuic-client` 均已恢复构建。
+  `target.<host>.llvm-config=/usr/bin/llvm-config-21`。`quickfile` 仍从 Rust 源码构建。
+- `tuic-client`、`shadowsocks-rust` 改用 small-package 的**预编译包**
+  （tuic 2.5.0 / ss-rust 1.25.0），不再从源码编译，避免 crates.io 解析与网络抖动导致失败。
 - `CONFIG_VMDK_IMAGES=y` 会额外生成 VMware `.vmdk`，由 `scripts/collect.sh` 一并上传。
 - 已启用 `zh_Hant` 语言，`luci-i18n-vlmcsd-zh-tw` 会随镜像安装，繁体界面同样显示 `KMS Server`。
 - 仓库不包含任何 token/密钥；Actions 使用默认 `GITHUB_TOKEN` 仅上传 artifact。

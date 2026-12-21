@@ -70,6 +70,10 @@ jobs:
           make download -j8 || make download -j1 V=s
 
       - name: Compile firmware
+        env:
+          CARGO_NET_RETRY: '10'
+          CARGO_HTTP_TIMEOUT: '120'
+          CARGO_HTTP_MULTIPLEXING: 'false'
         run: |
           cd immortalwrt
           set -o pipefail
@@ -79,7 +83,12 @@ jobs:
           export PATH="$PWD/$TC_DIR/bin:$PATH"
           # 单独构建 rust host（使用系统 LLVM 21），保留完整日志
           make package/feeds/packages/rust/host/compile V=s -j1 2>&1 | tee rust-host.log
-          make -j"$(( $(nproc) + 1 ))" 2>&1 | tee build.log
+          # world 失败时自动重试一次（crates.io 等网络抖动常见，已完成包会跳过）
+          if ! make -j"$(( $(nproc) + 1 ))" 2>&1 | tee build.log; then
+            echo "::warning::world 首次失败，15 秒后重试一次"
+            sleep 15
+            make -j"$(( $(nproc) + 1 ))" 2>&1 | tee -a build.log
+          fi
 
       - name: Collect artifacts
         if: always()

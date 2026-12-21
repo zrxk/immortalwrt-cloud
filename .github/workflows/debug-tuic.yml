@@ -1,0 +1,70 @@
+name: DebugTuic
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  tuic:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    steps:
+      - name: Checkout build recipe
+        uses: actions/checkout@v4
+
+      - name: Free disk space
+        run: bash scripts/free-disk.sh
+
+      - name: Install build dependencies
+        run: sudo bash scripts/install-deps.sh
+
+      - name: Prepare source tree
+        run: bash scripts/prepare.sh
+        env:
+          SOURCE_REF: v25.12.0
+
+      - name: Apply configuration
+        run: bash scripts/apply-config.sh
+
+      - name: Download sources
+        run: |
+          cd immortalwrt
+          make download -j8 || make download -j1 V=s
+
+      - name: Toolchain + rust host
+        env:
+          CARGO_NET_RETRY: '10'
+          CARGO_HTTP_TIMEOUT: '120'
+        run: |
+          cd immortalwrt
+          set -o pipefail
+          make -j"$(( $(nproc) + 1 ))" toolchain/compile 2>&1 | tee toolchain.log
+          TC_DIR=$(ls -d staging_dir/toolchain-* | head -1)
+          export PATH="$PWD/$TC_DIR/bin:$PATH"
+          make package/feeds/packages/rust/host/compile V=s -j1 2>&1 | tee rust-host.log
+
+      - name: Build tuic-client verbose
+        env:
+          CARGO_NET_RETRY: '10'
+          CARGO_HTTP_TIMEOUT: '120'
+          CARGO_HTTP_MULTIPLEXING: 'false'
+        run: |
+          cd immortalwrt
+          TC_DIR=$(ls -d staging_dir/toolchain-* | head -1)
+          export PATH="$PWD/$TC_DIR/bin:$PATH"
+          make package/feeds/packages/tuic-client/clean V=s >/dev/null 2>&1 || true
+          make package/feeds/packages/tuic-client/compile V=s -j1 2>&1 | tee tuic.log
+
+      - name: Upload logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tuic-debug-${{ github.run_number }}
+          path: |
+            immortalwrt/tuic.log
+            immortalwrt/rust-host.log
+            immortalwrt/toolchain.log
+            immortalwrt/logs/
+          retention-days: 5

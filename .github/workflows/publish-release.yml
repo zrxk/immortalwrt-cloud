@@ -39,5 +39,7 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: |
           ls -lh artifacts
+          # GitHub release 资产名大小写不敏感，移除与 SHA256SUMS 冲突的小写文件
+          rm -f artifacts/sha256sums artifacts/version.buildinfo
           gh release upload "${{ inputs.tag }}" artifacts/* --clobber -R "${{ github.repository }}"
           gh release view "${{ inputs.tag }}" -R "${{ github.repository }}" --json assets --jq '.assets[] | .name + " " + (.size|tostring)'

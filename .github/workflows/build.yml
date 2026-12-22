@@ -9,6 +9,7 @@ on:
       - 'overrides/**'
       - 'scripts/**'
       - 'assets/**'
+      - 'packages/**'
       - '.github/workflows/build.yml'
   workflow_dispatch:
     inputs:

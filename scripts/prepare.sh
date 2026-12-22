@@ -44,10 +44,16 @@ clone_pkg https://github.com/sirpdboy/luci-app-adguardhome.git luci-app-adguardh
 # honk / luci-app-honk / dae / daed / luci-app-daede 全部由 small-package 提供，
 # 不再额外克隆第三方 dae 仓库，避免与 smpackage 的同名包冲突。
 clone_pkg https://github.com/nikkinikki-org/OpenWrt-nikki.git nikki
-clone_pkg https://github.com/gdy666/luci-app-lucky.git luci-app-lucky
 clone_pkg https://github.com/wkccd/quickfile.git quickfile
 
 # ---------------------------------------------------------------- 4. feeds 安装
+# 本地覆盖包（例如 lucky 3.8.1 官方预编译包），先放入 package/ 以覆盖 feed 同名包
+if [ -d "$REPO_ROOT/packages" ]; then
+	mkdir -p package
+	cp -a "$REPO_ROOT/packages/." package/
+	log "注入本地包：$(ls "$REPO_ROOT/packages" | tr '\n' ' ')"
+fi
+
 log "4/7 更新并安装 feeds（首次约 5~10 分钟）"
 if ! ./scripts/feeds update -a; then
 	log "feeds update 首次返回非 0（small-package 中个别 Makefile 索引告警），重试一次"

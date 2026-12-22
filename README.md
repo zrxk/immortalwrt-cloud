@@ -8,7 +8,7 @@
 
 ## 下载
 
-最新固件：[**Release v25.12.0-cloud**](https://github.com/zrxk/immortalwrt-cloud/releases/tag/v25.12.0-cloud)（2026-12-22 构建，Actions run [#27](https://github.com/zrxk/immortalwrt-cloud/actions/runs/50847025891)）
+最新固件：[**Release v25.12.0-cloud**](https://github.com/zrxk/immortalwrt-cloud/releases/tag/v25.12.0-cloud)（2026-12-22 构建，Actions run [#30](https://github.com/zrxk/immortalwrt-cloud/actions/runs/51038698093)）
 
 - `immortalwrt-x86-64-generic-squashfs-combined-efi.img.gz` —— **UEFI 启动，推荐**
 - `immortalwrt-x86-64-generic-squashfs-combined-efi.vmdk` —— **VMware 虚拟机磁盘**
@@ -19,7 +19,7 @@
 
 ## 已验证内容
 
-在最终镜像（run #27）中解包逐项核对：
+在最终镜像（run #30）中解包逐项核对：
 
 - 默认 LAN IP = `192.168.1.2`（`/bin/config_generate`）
 - 默认主题 Argon（`/etc/uci-defaults/99-set-argon-theme` + `/www/luci-static/argon`）
@@ -29,7 +29,9 @@
 - argon-config 菜单为「主题设置」；daede 菜单标题为 Daed
 - quickfile 1.0.16：`/usr/bin/quickfile`、`/etc/init.d/quickfile`、`/etc/nginx/conf.d/quickfile.locations`
 - `tuic-client 2.5.0`（`--version` 实测）与 `shadowsocks-rust-sslocal 1.25.0` 已安装（预编译）
-- luci-app-ssr-plus 状态栏：`/www/luci-static/passwall/img`（12）、`flags`（256），htm 已改用 `.png` 国旗
+- **Lucky 3.8.1**：apk 数据库 `lucky V:3.8.1-r1`，官方核心 + init + `/etc/config/lucky` 齐全
+- luci-app-ssr-plus 状态栏：`img`（12）、`flags`（256），htm 使用 `.png` 国旗；背景/文字为
+  `var(--background-color)` / `var(--text-color)`，跟随主题深浅模式
 - VMDK 为合法 VMware 磁盘（文件头 `KDMV`）
 
 ---

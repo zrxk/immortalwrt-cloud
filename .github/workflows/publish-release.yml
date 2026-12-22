@@ -1,0 +1,42 @@
+name: PublishRelease
+
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: '要发布的构建 run id'
+        required: true
+        default: '51038698093'
+      artifact:
+        description: 'artifact 名称'
+        required: true
+        default: 'immortalwrt-v25.12.0-30'
+      tag:
+        description: 'Release tag'
+        required: true
+        default: 'v25.12.0-cloud'
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Download build artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: ${{ inputs.artifact }}
+          run-id: ${{ inputs.run_id }}
+          github-token: ${{ github.token }}
+          path: artifacts
+
+      - name: Upload assets to release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ls -lh artifacts
+          gh release upload "${{ inputs.tag }}" artifacts/* --clobber
+          gh release view "${{ inputs.tag }}" --json assets --jq '.assets[] | .name + " " + (.size|tostring)'

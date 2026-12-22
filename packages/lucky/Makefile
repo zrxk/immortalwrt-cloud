@@ -12,7 +12,7 @@ PKG_VERSION:=3.8.1
 PKG_RELEASE:=1
 
 PKG_SOURCE:=lucky_$(PKG_VERSION)-1_x86_64.ipk
-PKG_SOURCE_URL:=https://lucky666.cn/release/v$(PKG_VERSION)/ipk/lucky/x86_64/
+PKG_SOURCE_URL:=https://github.com/zrxk/immortalwrt-cloud/releases/download/lucky-3.8.1/
 PKG_HASH:=b4c608807b36cf80e50ba0a55491337fbd2c2330a71a5bce1c6ca8b3daf2f7a8
 PKG_BUILD_DIR:=$(BUILD_DIR)/$(PKG_NAME)-$(PKG_VERSION)
 PKGARCH:=x86_64

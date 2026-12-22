@@ -45,7 +45,7 @@
 | `luci-app-adguardhome` 指定 `sirpdboy` 源 | `scripts/prepare.sh` 克隆该仓库并删除官方 luci feed 中的同名包 |
 | quickfile（Rust 后端 + LuCI 前端） | small-package 的 `luci-app-quickfile` + `quickfile`；rust host 用系统 LLVM 21 编译，nginx 站点由 `files/etc/uci-defaults/99-fix-nginx-quickfile` 配置 |
 | luci-app-ssr-plus 状态栏图片（flags / site icons） | `overrides/smpackage/luci-app-ssr-plus/{img,flags,luasrc}`（flag 改为 `.png`；背景/文字使用 Argon 主题变量，自适应深浅色） |
-| Lucky 3.8.1（官方预编译） | `packages/lucky`（下载 lucky666 官方 ipk，覆盖 small-package 的 3.5.0 旧核心） |
+| Lucky 3.8.1（官方预编译） | `packages/lucky`（官方 ipk 以 Release 资产 `lucky-3.8.1` 托管，覆盖 small-package 的 3.5.0 旧核心） |
 | honk / dae / daed / luci-app-daede / luci-app-honk | 全部使用 small-package 源（不额外克隆第三方 dae 仓库） |
 | `luci-app-passwall` 8 个连通性 logo（自制 256×256 PNG） | `overrides/luci/applications/luci-app-passwall/luasrc/view/passwall/global/status.htm` |
 | `luci-app-passwall2` 4 个 logo（自制 256×256 PNG） | `overrides/smpackage/luci-app-passwall2/luasrc/view/passwall2/global/status.htm` |
@@ -135,7 +135,8 @@ git add configs/base.config && git commit -m 'config: update' && git push
 - `tuic-client`、`shadowsocks-rust` 改用 small-package 的**预编译包**
   （tuic 2.5.0 / ss-rust 1.25.0），不再从源码编译，避免 crates.io 解析与网络抖动导致失败。
 - small-package 的 `lucky` 固定 3.5.0，而 init 已是 3.8.x 配置格式；本仓库改用
-  **Lucky 官方 3.8.1 预编译包**（`packages/lucky`），避免旧核心导致的
+  **Lucky 官方 3.8.1 预编译包**（`packages/lucky`），并从本仓库 Release `lucky-3.8.1`
+  下载（lucky666.cn 对 CI 下载不稳定），避免旧核心导致的
   “Cannot safely read base configuration” 提示。
 - `CONFIG_VMDK_IMAGES=y` 会额外生成 VMware `.vmdk`，由 `scripts/collect.sh` 一并上传。
 - 已启用 `zh_Hant` 语言，`luci-i18n-vlmcsd-zh-tw` 会随镜像安装，繁体界面同样显示 `KMS Server`。

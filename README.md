@@ -8,7 +8,7 @@
 
 ## 下载
 
-最新固件：[**Release v25.12.0-cloud**](https://github.com/zrxk/immortalwrt-cloud/releases/tag/v25.12.0-cloud)（2026-12-22 构建，Actions run [#30](https://github.com/zrxk/immortalwrt-cloud/actions/runs/51038698093)）
+最新固件：[**Release v25.12.0-cloud**](https://github.com/zrxk/immortalwrt-cloud/releases/tag/v25.12.0-cloud)（2026-12-24 构建，Actions run [#41](https://github.com/zrxk/immortalwrt-cloud/actions/runs/51545367810)，约 2h12m，已启用 host 缓存）
 
 - `immortalwrt-x86-64-generic-squashfs-combined-efi.img.gz` —— **UEFI 启动，推荐**
 - `immortalwrt-x86-64-generic-squashfs-combined-efi.vmdk` —— **VMware 虚拟机磁盘**
@@ -19,19 +19,21 @@
 
 ## 已验证内容
 
-在最终镜像（run #30）中解包逐项核对：
+在最终镜像（run #41）中解包逐项核对：
 
 - 默认 LAN IP = `192.168.1.2`（`/bin/config_generate`）
 - 默认主题 Argon（`/etc/uci-defaults/99-set-argon-theme` + `/www/luci-static/argon`）
-- passwall 状态页 8 张、passwall2 状态页 4 张，全部为 256×256 PNG
+- passwall 状态页 8 张、passwall2 状态页 4 张，全部为 256×256 PNG；且**与 `assets/` 中的图标 sha256 完全一致**
+  （替换 assets 后重新构建即生效）
 - passwall 中文连接名：AliCloud / Google / GitHub / YouTube
 - vlmcsd 简体与繁体均为 `KMS Server`（`vlmcsd.zh-cn.lmo` / `vlmcsd.zh-tw.lmo`）
 - argon-config 菜单为「主题设置」；daede 菜单标题为 Daed
 - quickfile 1.0.16：`/usr/bin/quickfile`、`/etc/init.d/quickfile`、`/etc/nginx/conf.d/quickfile.locations`
 - `tuic-client 2.5.0`（`--version` 实测）与 `shadowsocks-rust-sslocal 1.25.0` 已安装（预编译）
 - **Lucky 3.8.1**：apk 数据库 `lucky V:3.8.1-r1`，官方核心 + init + `/etc/config/lucky` 齐全
-- luci-app-ssr-plus 状态栏：`img`（12）、`flags`（256），htm 使用 `.png` 国旗；背景/文字为
-  `var(--background-color)` / `var(--text-color)`，跟随主题深浅模式
+- luci-app-ssr-plus 状态栏：`img`（12）、`flags`（256），htm 使用 `.png` 国旗；包含
+  `.status-bar.dark` 与按页面背景亮度切换的脚本（兼容 Argon `dark.css`）
+- Release 由构建自动更新（`Publish to GitHub Release`），资产 SHA256SUMS 与构建完全一致
 - VMDK 为合法 VMware 磁盘（文件头 `KDMV`）
 
 ---
@@ -148,6 +150,10 @@ git add configs/base.config && git commit -m 'config: update' && git push
 - `CONFIG_VMDK_IMAGES=y` 会额外生成 VMware `.vmdk`，由 `scripts/collect.sh` 一并上传。
 - 每次构建成功后会自动把产物上传到 Release `v25.12.0-cloud`（`contents: write`），
   同时仍保留 Actions Artifacts（20 天）。
+- 为避免 GitHub 单 job 6 小时上限导致超时，构建会缓存 host 工具/工具链/rust host：
+  `staging_dir/host`、`staging_dir/toolchain-*`、`build_dir/.../host/rustc-1.94.0-src`。
+  缓存 key 与 `scripts/**`、`configs/base.config`、`build.yml` 的哈希绑定；首次或修改这些文件后，
+  先手动运行一次 **SeedHostCache** 工作流生成缓存，之后的 Build 约 2 小时即可完成。
 - ssr-plus 状态栏除了使用 Argon 变量，还会用脚本按页面实际背景亮度添加 `.dark` 类，
   兼容 Argon 的 `dark.css`（该主题深色模式不重定义 CSS 变量）与系统深色模式。
 - 已启用 `zh_Hant` 语言，`luci-i18n-vlmcsd-zh-tw` 会随镜像安装，繁体界面同样显示 `KMS Server`。

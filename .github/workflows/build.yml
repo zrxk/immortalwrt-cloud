@@ -65,6 +65,16 @@ jobs:
       - name: Apply configuration and check symbols
         run: bash scripts/apply-config.sh
 
+      - name: Restore host build cache (tools / toolchain / rust host)
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            immortalwrt/staging_dir/host
+            immortalwrt/staging_dir/toolchain-x86_64_gcc-14.3.0_musl
+            immortalwrt/build_dir/target-x86_64_musl/host/rustc-1.94.0-src
+          key: host-v1-${{ hashFiles('scripts/**', 'configs/base.config', '.github/workflows/build.yml') }}
+          fail-on-cache-miss: false
+
       - name: Download source tarballs
         run: |
           cd immortalwrt
@@ -128,6 +138,16 @@ jobs:
             echo ""
             ls -lh artifacts/ 2>/dev/null | tail -n +2 | awk '{print "- " $9 " (" $5 ")"}'
           } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Save host build cache
+        if: success()
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            immortalwrt/staging_dir/host
+            immortalwrt/staging_dir/toolchain-x86_64_gcc-14.3.0_musl
+            immortalwrt/build_dir/target-x86_64_musl/host/rustc-1.94.0-src
+          key: host-v1-${{ hashFiles('scripts/**', 'configs/base.config', '.github/workflows/build.yml') }}
 
       - name: Upload firmware
         if: always()

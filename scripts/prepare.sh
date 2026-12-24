@@ -121,6 +121,21 @@ for pkg in tuic-client shadowsocks-rust; do
 done
 
 # ---------------------------------------------------------------- 6. 覆盖文件 + 文本定制
+log "6/7 从 assets 重新嵌入 passwall logo（替换 assets 后自动生效）"
+PASSWALL_ORDER="tcp,udp,dns,haproxy,alicloud,google,github,youtube"
+PASSWALL2_ORDER="node,baidu,google,github"
+python3 "$REPO_ROOT/scripts/embed-logos.py" \
+	"$REPO_ROOT/overrides/luci/applications/luci-app-passwall/luasrc/view/passwall/global/status.htm" \
+	"$REPO_ROOT/assets/passwall" "$PASSWALL_ORDER"
+if [ -f "$REPO_ROOT/overrides/smpackage/luci-app-passwall/luasrc/view/passwall/global/status.htm" ]; then
+	python3 "$REPO_ROOT/scripts/embed-logos.py" \
+		"$REPO_ROOT/overrides/smpackage/luci-app-passwall/luasrc/view/passwall/global/status.htm" \
+		"$REPO_ROOT/assets/passwall" "$PASSWALL_ORDER"
+fi
+python3 "$REPO_ROOT/scripts/embed-logos.py" \
+	"$REPO_ROOT/overrides/smpackage/luci-app-passwall2/luasrc/view/passwall2/global/status.htm" \
+	"$REPO_ROOT/assets/passwall2" "$PASSWALL2_ORDER"
+
 log "6/7 覆盖 passwall / passwall2 状态页（自制 256x256 logo）"
 copy_override() {
 	local src="$1" dst="$2"

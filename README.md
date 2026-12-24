@@ -49,15 +49,20 @@
 | luci-app-ssr-plus 状态栏图片（flags / site icons） | `overrides/smpackage/luci-app-ssr-plus/{img,flags,luasrc}`（flag 改为 `.png`；背景/文字使用 Argon 主题变量，自适应深浅色） |
 | Lucky 3.8.1（官方预编译） | `packages/lucky`（官方 ipk 以 Release 资产 `lucky-3.8.1` 托管，覆盖 small-package 的 3.5.0 旧核心） |
 | honk / dae / daed / luci-app-daede / luci-app-honk | 全部使用 small-package 源（不额外克隆第三方 dae 仓库） |
-| `luci-app-passwall` 8 个连通性 logo（自制 256×256 PNG） | `overrides/luci/applications/luci-app-passwall/luasrc/view/passwall/global/status.htm` |
-| `luci-app-passwall2` 4 个 logo（自制 256×256 PNG） | `overrides/smpackage/luci-app-passwall2/luasrc/view/passwall2/global/status.htm` |
+| `luci-app-passwall` 8 个连通性 logo（自制 256×256 PNG） | `assets/passwall/` 在构建时按固定顺序自动嵌入 `overrides/luci/.../passwall/global/status.htm` |
+| `luci-app-passwall2` 4 个 logo（自制 256×256 PNG） | `assets/passwall2/` 在构建时自动嵌入 `overrides/smpackage/.../passwall2/global/status.htm` |
 | passwall 中文：阿里连接→AliCloud、谷歌连接→Google、GitHub 连接→GitHub、YouTube 连接→YouTube | `scripts/patch-source.py`（`po/zh_Hans/passwall.po`、`po/zh-cn/passwall.po`） |
 | argon-config：Argon 主题设置→主题设置 | `scripts/patch-source.py` |
 | vlmcsd：Vlmcsd KMS 服务器/伺服器→KMS Server（简繁） | `scripts/patch-source.py` |
 | 额外：daed / daede 菜单标题统一为 Daed | `scripts/patch-source.py` |
 
-`assets/passwall/`、`assets/passwall2/` 里保留了这 12 张 256×256 PNG 原图，
-替换后运行 `scripts/embed-logos.py` 即可重新嵌入对应 `status.htm`。
+`assets/passwall/`、`assets/passwall2/` 是这 12 张 256×256 PNG 的唯一来源：
+`scripts/prepare.sh` 在构建时按固定顺序调用 `scripts/embed-logos.py` 重新嵌入到
+对应的 `status.htm`，所以**替换 assets 里的图片后直接重新构建即可生效**，
+不需要手动改 htm 或执行脚本。
+
+顺序：`assets/passwall` = tcp, udp, dns, haproxy, alicloud, google, github, youtube；
+`assets/passwall2` = node, baidu, google, github。
 
 ---
 
@@ -141,5 +146,9 @@ git add configs/base.config && git commit -m 'config: update' && git push
   下载（lucky666.cn 对 CI 下载不稳定），避免旧核心导致的
   “Cannot safely read base configuration” 提示。
 - `CONFIG_VMDK_IMAGES=y` 会额外生成 VMware `.vmdk`，由 `scripts/collect.sh` 一并上传。
+- 每次构建成功后会自动把产物上传到 Release `v25.12.0-cloud`（`contents: write`），
+  同时仍保留 Actions Artifacts（20 天）。
+- ssr-plus 状态栏除了使用 Argon 变量，还会用脚本按页面实际背景亮度添加 `.dark` 类，
+  兼容 Argon 的 `dark.css`（该主题深色模式不重定义 CSS 变量）与系统深色模式。
 - 已启用 `zh_Hant` 语言，`luci-i18n-vlmcsd-zh-tw` 会随镜像安装，繁体界面同样显示 `KMS Server`。
-- 仓库不包含任何 token/密钥；Actions 使用默认 `GITHUB_TOKEN` 仅上传 artifact。
+- 仓库不包含任何 token/密钥；Actions 使用默认 `GITHUB_TOKEN` 仅上传 artifact 与 Release。

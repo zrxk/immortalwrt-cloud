@@ -19,6 +19,15 @@
     box-sizing: border-box;
 }
 
+/* Argon 的深色模式由单独的 dark.css 覆盖 body 背景，不会重定义 CSS 变量，
+   因此这里由脚本根据实际页面背景亮度添加 .dark 类。 */
+.status-bar.dark {
+    background: #1e1e1e;
+    color: #ccc;
+    border-top-color: #3c3c3c;
+    box-shadow: 0 0 2rem 0 rgba(0, 0, 0, .45);
+}
+
 .status-bar .inner {
     margin: 0.5em;
 }
@@ -126,4 +135,29 @@ document.addEventListener('DOMContentLoaded', function() {
 });
 
 window.addEventListener('resize', resize);
+
+/* 兼容 Argon dark.css / 系统深色：按页面实际背景亮度切换状态栏配色 */
+(function () {
+    function isDark() {
+        var bg = getComputedStyle(document.body || document.documentElement).backgroundColor;
+        var m = bg && bg.match(/\d+(\.\d+)?/g);
+        if ((!m || m.length < 3) && document.documentElement) {
+            bg = getComputedStyle(document.documentElement).backgroundColor;
+            m = bg && bg.match(/\d+(\.\d+)?/g);
+        }
+        if (!m || m.length < 3) return false;
+        var alpha = m.length > 3 ? parseFloat(m[3]) : 1;
+        if (alpha === 0) {
+            return !!(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+        }
+        return (0.2126 * +m[0] + 0.7152 * +m[1] + 0.0722 * +m[2]) < 128;
+    }
+    function apply() {
+        var bar = document.querySelector('.status-bar');
+        if (bar) bar.classList.toggle('dark', isDark());
+    }
+    apply();
+    window.addEventListener('load', apply);
+    document.addEventListener('visibilitychange', apply);
+})();
 </script>

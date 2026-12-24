@@ -11,7 +11,7 @@ mkdir -p "$OUT"
 shopt -s nullglob
 
 if [ -d "$TARGET_DIR" ]; then
-	for f in "$TARGET_DIR"/*.img.gz "$TARGET_DIR"/*.vmdk "$TARGET_DIR"/*.qcow2 "$TARGET_DIR"/*.vdi "$TARGET_DIR"/*.manifest "$TARGET_DIR"/*.buildinfo "$TARGET_DIR"/sha256sums; do
+	for f in "$TARGET_DIR"/*.img.gz "$TARGET_DIR"/*.vmdk "$TARGET_DIR"/*.qcow2 "$TARGET_DIR"/*.vdi "$TARGET_DIR"/*.manifest "$TARGET_DIR"/*.buildinfo; do
 		[ -f "$f" ] && cp -f "$f" "$OUT/"
 	done
 fi

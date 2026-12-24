@@ -28,7 +28,7 @@ on:
         default: false
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: build-${{ github.ref }}
@@ -137,3 +137,20 @@ jobs:
           path: artifacts/
           retention-days: 20
           if-no-files-found: warn
+
+      - name: Publish to GitHub Release
+        if: success()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="v25.12.0-cloud"
+          REPO="${{ github.repository }}"
+          rm -f artifacts/sha256sums artifacts/version.buildinfo
+          if ! gh release view "$TAG" -R "$REPO" >/dev/null 2>&1; then
+            gh release create "$TAG" -R "$REPO" --target main \
+              --title "ImmortalWrt v25.12.0 x86_64 云编译" \
+              --notes "由 GitHub Actions 自动发布（run #${{ github.run_number }}）。"
+          fi
+          gh release upload "$TAG" artifacts/* --clobber -R "$REPO"
+          echo "### Release 资产" >> "$GITHUB_STEP_SUMMARY"
+          gh release view "$TAG" -R "$REPO" --json assets --jq '.assets[] | "- " + .name + " (" + (.size|tostring) + ")"' >> "$GITHUB_STEP_SUMMARY"

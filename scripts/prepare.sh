@@ -168,6 +168,23 @@ if [ -d "$SSR_OVERRIDE" ] && [ -d "$SSR_FEED" ]; then
 	echo "  已合并 luci-app-ssr-plus 覆盖资源（img/flags/luasrc）"
 fi
 
+# Argon 默认背景：使用 overrides 里的 bg1.webp，并让 luci 主题模板引用 webp
+ARGON_BG="$REPO_ROOT/overrides/smpackage/luci-theme-argon/htdocs/luci-static/argon/img/bg1.webp"
+if [ -f "$ARGON_BG" ]; then
+	for theme in feeds/luci/themes/luci-theme-argon feeds/smpackage/luci-theme-argon; do
+		img_dir="$theme/htdocs/luci-static/argon/img"
+		if [ -d "$img_dir" ]; then
+			install -m 0644 "$ARGON_BG" "$img_dir/bg1.webp"
+			echo "  已替换 Argon 背景：${theme}"
+		fi
+	done
+	tpl="feeds/luci/themes/luci-theme-argon/ucode/template/themes/argon/sysauth.ut"
+	if [ -f "$tpl" ]; then
+		sed -i 's|img/bg1\.jpg|img/bg1.webp|' "$tpl"
+		echo "  已把 Argon 登录背景模板改为 bg1.webp"
+	fi
+fi
+
 python3 "$REPO_ROOT/scripts/patch-source.py" "$WORK_DIR"
 
 # ---------------------------------------------------------------- 7. files 覆盖层

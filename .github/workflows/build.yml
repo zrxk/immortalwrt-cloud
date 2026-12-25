@@ -1,4 +1,4 @@
-﻿name: Build ImmortalWrt
+name: Build ImmortalWrt
 
 on:
   push:
@@ -14,15 +14,15 @@ on:
   workflow_dispatch:
     inputs:
       source_ref:
-        description: 'ImmortalWrt 婧愮爜 ref锛坱ag 鎴栧垎鏀紝榛樿 v25.12.0锛?
+        description: 'ImmortalWrt 源码 ref（tag 或分支，默认 v25.12.0）'
         required: true
         default: 'v25.12.0'
       extra_packages:
-        description: '鏈杩藉姞鍚敤鐨勮蒋浠跺寘锛堢┖鏍兼垨閫楀彿鍒嗛殧锛屼緥濡傦細luci-app-openclash luci-app-mosdns锛?
+        description: '本次添加启用的软件包（空格或逗号分隔，例如：luci-app-openclash luci-app-mosdns）'
         required: false
         default: ''
       upload_packages:
-        description: '鍚屾椂涓婁紶鍏ㄩ儴 ipk/apk 瀹夎鍖咃紙浣撶Н杈冨ぇ锛?
+        description: '同时上传全部 ipk/apk 安装包（体积较大）'
         required: false
         type: boolean
         default: false
@@ -72,7 +72,9 @@ jobs:
             immortalwrt/staging_dir/host
             immortalwrt/staging_dir/toolchain-x86_64_gcc-14.3.0_musl
             immortalwrt/build_dir/target-x86_64_musl/host/rustc-1.94.0-src
-          key: host-v2-${{ hashFiles('configs/base.config', '.github/workflows/build.yml') }}
+          key: host-v2-${{ hashFiles('configs/base.config') }}
+          restore-keys: |
+            host-v2-
           fail-on-cache-miss: false
 
       - name: Download source tarballs
@@ -88,15 +90,15 @@ jobs:
         run: |
           cd immortalwrt
           set -o pipefail
-          # rust host 闇€瑕佷氦鍙?gcc 鍦?PATH 涓紝鍏堟瀯寤哄伐鍏烽摼
+          # rust host 需要交叉 gcc 在 PATH 中，先构建工具链
           make -j"$(( $(nproc) + 1 ))" toolchain/compile 2>&1 | tee toolchain.log
           TC_DIR=$(ls -d staging_dir/toolchain-* | head -1)
           export PATH="$PWD/$TC_DIR/bin:$PATH"
-          # 鍗曠嫭鏋勫缓 rust host锛堜娇鐢ㄧ郴缁?LLVM 21锛夛紝淇濈暀瀹屾暣鏃ュ織
+          # 单独构建 rust host（使用系统 LLVM 21），保留完整日志
           make package/feeds/packages/rust/host/compile V=s -j1 2>&1 | tee rust-host.log
-          # world 澶辫触鏃惰嚜鍔ㄩ噸璇曚竴娆★紙crates.io 绛夌綉缁滄姈鍔ㄥ父瑙侊紝宸插畬鎴愬寘浼氳烦杩囷級
+          # world 失败时自动重试一次（crates.io 等网络抖动常见，已完成的包会跳过）
           if ! make -j"$(( $(nproc) + 1 ))" 2>&1 | tee build.log; then
-            echo "::warning::world 棣栨澶辫触锛?5 绉掑悗閲嶈瘯涓€娆?
+            echo "::warning::world 首次失败，15 秒后重试一次"
             sleep 15
             make -j"$(( $(nproc) + 1 ))" 2>&1 | tee -a build.log
           fi
@@ -110,7 +112,7 @@ jobs:
         run: |
           mkdir -p artifacts
           if [ -f immortalwrt/build.log ]; then
-            echo '### 鏋勫缓澶辫触锛屾棩蹇楁湯灏?200 琛? >> "$GITHUB_STEP_SUMMARY"
+            echo '### 构建失败，日志末尾 200 行' >> "$GITHUB_STEP_SUMMARY"
             echo '```' >> "$GITHUB_STEP_SUMMARY"
             tail -n 200 immortalwrt/build.log >> "$GITHUB_STEP_SUMMARY"
             echo '```' >> "$GITHUB_STEP_SUMMARY"
@@ -127,10 +129,10 @@ jobs:
         if: always()
         run: |
           {
-            echo "### ImmortalWrt 鏋勫缓缁撴灉"
+            echo "### ImmortalWrt 构建结果"
             echo ""
-            echo "- 婧愮爜 ref: \`${SOURCE_REF}\`"
-            echo "- 闄勫姞鍖? \`${EXTRA_PACKAGES:-鏃爙\`"
+            echo "- 源码 ref: \`${SOURCE_REF}\`"
+            echo "- 附加包: \`${EXTRA_PACKAGES:-无}\`"
             echo ""
             if [ -f immortalwrt/bin/targets/x86/64/config.buildinfo ]; then
               grep -E '^CONFIG_TARGET_(BOARD|SUBTARGET|PROFILE|DEVICE_x86_64)' immortalwrt/bin/targets/x86/64/config.buildinfo | head -10 | sed 's/^/- /'
@@ -147,7 +149,7 @@ jobs:
             immortalwrt/staging_dir/host
             immortalwrt/staging_dir/toolchain-x86_64_gcc-14.3.0_musl
             immortalwrt/build_dir/target-x86_64_musl/host/rustc-1.94.0-src
-          key: host-v2-${{ hashFiles('configs/base.config', '.github/workflows/build.yml') }}
+          key: host-v2-${{ hashFiles('configs/base.config') }}
 
       - name: Upload firmware
         if: always()
@@ -168,10 +170,9 @@ jobs:
           rm -f artifacts/sha256sums artifacts/version.buildinfo
           if ! gh release view "$TAG" -R "$REPO" >/dev/null 2>&1; then
             gh release create "$TAG" -R "$REPO" --target main \
-              --title "ImmortalWrt v25.12.0 x86_64 浜戠紪璇? \
-              --notes "鐢?GitHub Actions 鑷姩鍙戝竷锛坮un #${{ github.run_number }}锛夈€?
+              --title "ImmortalWrt v25.12.0 x86_64 云编译" \
+              --notes "由 GitHub Actions 自动发布（run #${{ github.run_number }}）。"
           fi
           gh release upload "$TAG" artifacts/* --clobber -R "$REPO"
-          echo "### Release 璧勪骇" >> "$GITHUB_STEP_SUMMARY"
+          echo "### Release 资产" >> "$GITHUB_STEP_SUMMARY"
           gh release view "$TAG" -R "$REPO" --json assets --jq '.assets[] | "- " + .name + " (" + (.size|tostring) + ")"' >> "$GITHUB_STEP_SUMMARY"
-

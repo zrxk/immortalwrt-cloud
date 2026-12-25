@@ -45,6 +45,7 @@
 | 使用 `src-git smpackage https://github.com/kenzok8/small-package` | `scripts/prepare.sh` 在 `feeds.conf.default` 追加 |
 | 默认 LAN IP `192.168.1.1` → `192.168.1.2` | `scripts/patch-source.py` 修改 `base-files` 的 `config_generate` |
 | 默认主题 Argon | `luci-light` / `luci-nginx` 集合依赖改为 `luci-theme-argon`；`files/etc/uci-defaults/99-set-argon-theme` 首次启动强制 |
+| Argon 默认背景 `bg1.webp` | `overrides/smpackage/luci-theme-argon/htdocs/luci-static/argon/img/bg1.webp`；`scripts/prepare.sh` 覆盖 luci/smpackage 两个 Argon 主题，并把登录模板 `sysauth.ut` 的 `img/bg1.jpg` 改为 `img/bg1.webp` |
 | 你的 config | `configs/base.config`（全量 332 KB，可直接改） |
 | `luci-app-adguardhome` 指定 `sirpdboy` 源 | `scripts/prepare.sh` 克隆该仓库并删除官方 luci feed 中的同名包 |
 | quickfile（Rust 后端 + LuCI 前端） | small-package 的 `luci-app-quickfile` + `quickfile`；rust host 用系统 LLVM 21 编译，nginx 站点由 `files/etc/uci-defaults/99-fix-nginx-quickfile` 配置 |

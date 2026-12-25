@@ -19,10 +19,12 @@
 
 ## 已验证内容
 
-在最终镜像（run #41）中解包逐项核对：
+在最终镜像（run #44）中解包逐项核对：
 
 - 默认 LAN IP = `192.168.1.2`（`/bin/config_generate`）
 - 默认主题 Argon（`/etc/uci-defaults/99-set-argon-theme` + `/www/luci-static/argon`）
+- Argon 默认登录背景为 `bg1.webp`（`/www/luci-static/argon/img/bg1.webp`，sha256 与 `overrides/` 中文件一致；
+  登录模板 `sysauth.ut` 已改为引用 `img/bg1.webp`）
 - passwall 状态页 8 张、passwall2 状态页 4 张，全部为 256×256 PNG；且**与 `assets/` 中的图标 sha256 完全一致**
   （替换 assets 后重新构建即生效）
 - passwall 中文连接名：AliCloud / Google / GitHub / YouTube
